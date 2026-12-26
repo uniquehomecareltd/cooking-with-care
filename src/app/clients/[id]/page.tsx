@@ -1,0 +1,139 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AxisCareReminder } from "@/components/AxisCareReminder";
+import { StaffShell } from "@/components/StaffShell";
+import { CONDITION_TIPS, IDDSI_FLUID, IDDSI_FOOD } from "@/lib/constants";
+import { getClient, listFamilyNotes, listRecipes } from "@/lib/queries";
+import { recipeSafety, recipeScoreForClient } from "@/lib/safety";
+import { mondayOf } from "@/lib/week";
+
+export const dynamic = "force-dynamic";
+
+export default async function ClientDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const client = await getClient(id);
+  if (!client) notFound();
+  const recipes = await listRecipes();
+  const notes = await listFamilyNotes(client.id, mondayOf());
+  const recommended = recipes
+    .map((recipe) => ({ recipe, score: recipeScoreForClient(recipe, client), issues: recipeSafety(recipe, client) }))
+    .filter((item) => item.score >= 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+
+  return (
+    <StaffShell>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="chip">Sample profile</p>
+          <h1 className="mt-2 text-3xl">{client.displayName}</h1>
+          <p className="text-[var(--muted)]">
+            Prefers {client.preferredName} · {client.town}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/clients/${client.id}/edit`} className="btn btn-secondary">
+            Edit
+          </Link>
+          <Link href={`/planner/${client.id}`} className="btn btn-primary">
+            Weekly plan
+          </Link>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section className="card p-5">
+          <h2 className="text-xl">Safety snapshot</h2>
+          <p className="mt-2">
+            <strong>IDDSI food:</strong> {IDDSI_FOOD[client.iddsiFood]}
+          </p>
+          <p>
+            <strong>IDDSI fluids:</strong> {IDDSI_FLUID[client.iddsiFluid]}
+          </p>
+          {client.saltNotes && <p className="mt-2 text-sm">{client.saltNotes}</p>}
+          <div className="mt-3 flex flex-wrap gap-1">
+            {client.conditions.map((condition) => (
+              <span key={condition} className="chip">
+                {condition}
+              </span>
+            ))}
+            {client.allergies.length === 0 && <span className="chip">No allergies recorded</span>}
+            {client.allergies.map((allergy) => (
+              <span key={allergy} className="chip chip-warn">
+                {allergy}
+              </span>
+            ))}
+          </div>
+        </section>
+        <section className="card p-5">
+          <h2 className="text-xl">Preferences and care notes</h2>
+          <p className="mt-2">{client.preferences}</p>
+          <p className="mt-2 text-sm text-[var(--muted)]">{client.carePlanNotes}</p>
+          <p className="mt-3 text-sm">
+            Family link:{" "}
+            <Link className="font-bold text-teal" href={`/family/${client.shareToken}`}>
+              /family/{client.shareToken}
+            </Link>
+          </p>
+        </section>
+      </div>
+
+      <section className="mt-4 card p-5">
+        <h2 className="text-xl">Carer tips for this person</h2>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          These notes support care. They do not set a universal calorie or protein target. Follow the
+          care plan, GP or dietitian.
+        </p>
+        <div className="mt-3 space-y-3">
+          {client.conditions.map((condition) => (
+            <div key={condition}>
+              <p className="font-bold">{condition}</p>
+              <ul className="mt-1 list-disc pl-5 text-sm">
+                {CONDITION_TIPS[condition].map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-4 card p-5">
+        <h2 className="text-xl">Suggested recipes</h2>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {recommended.map(({ recipe, issues }) => (
+            <li key={recipe.id}>
+              <Link href={`/recipes/${recipe.id}`} className="font-bold hover:text-teal">
+                {recipe.title}
+              </Link>
+              {issues.some((issue) => issue.severity === "caution") && (
+                <p className="text-sm text-[var(--warn)]">Check texture against the SALT plan.</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {notes.length > 0 && (
+        <section className="mt-4 card p-5">
+          <h2 className="text-xl">Family notes this week</h2>
+          <ul className="mt-3 space-y-2">
+            {notes.map((note) => (
+              <li key={note.id} className="rounded-xl bg-[var(--cream)] p-3">
+                {note.note}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="mt-4">
+        <AxisCareReminder />
+      </div>
+    </StaffShell>
+  );
+}
