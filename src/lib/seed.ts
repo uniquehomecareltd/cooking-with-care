@@ -1,4 +1,4 @@
-import { pendingAxisCareImports } from "./axiscare-clients";
+import { dietaryUpdatesIfUnchanged, pendingAxisCareImports } from "./axiscare-clients";
 import { sqlUnsafe } from "./db";
 import { KNOWN_SAMPLE_CLIENT_IDS, KNOWN_SAMPLE_SHARE_TOKENS } from "./demo-cleanup";
 import { SEED_HALL_OF_FAME } from "./hall-of-fame-seed";
@@ -41,6 +41,62 @@ export async function syncAxisCareClients(): Promise<void> {
         client.hydrationNotes,
         client.allergiesVerified,
         client.axiscareId,
+      ],
+    );
+  }
+  await applyVerifiedDietaryUpdates();
+}
+
+async function applyVerifiedDietaryUpdates(): Promise<void> {
+  const rows = await sqlUnsafe<{
+    id: string;
+    axiscare_id: string;
+    allergies: unknown;
+    allergies_verified: boolean;
+    salt_notes: string;
+    preferences: string;
+    care_plan_notes: string;
+    hydration_notes: string;
+  }>(
+    `select id, axiscare_id, allergies, allergies_verified, salt_notes, preferences, care_plan_notes, hydration_notes
+     from clients where axiscare_id is not null`,
+  );
+  for (const row of rows) {
+    const allergies = Array.isArray(row.allergies)
+      ? (row.allergies as string[])
+      : typeof row.allergies === "string"
+        ? (JSON.parse(row.allergies) as string[])
+        : [];
+    const updates = dietaryUpdatesIfUnchanged(
+      {
+        allergies,
+        allergiesVerified: Boolean(row.allergies_verified),
+        saltNotes: row.salt_notes ?? "",
+        preferences: row.preferences ?? "",
+        carePlanNotes: row.care_plan_notes ?? "",
+        hydrationNotes: row.hydration_notes ?? "",
+      },
+      row.axiscare_id,
+    );
+    if (Object.keys(updates).length === 0) continue;
+    await sqlUnsafe(
+      `update clients set
+        allergies = coalesce($2::jsonb, allergies),
+        allergies_verified = coalesce($3, allergies_verified),
+        salt_notes = coalesce($4, salt_notes),
+        preferences = coalesce($5, preferences),
+        care_plan_notes = coalesce($6, care_plan_notes),
+        hydration_notes = coalesce($7, hydration_notes),
+        updated_at = now()
+      where id = $1`,
+      [
+        row.id,
+        updates.allergies ? JSON.stringify(updates.allergies) : null,
+        updates.allergiesVerified ?? null,
+        updates.saltNotes ?? null,
+        updates.preferences ?? null,
+        updates.carePlanNotes ?? null,
+        updates.hydrationNotes ?? null,
       ],
     );
   }
