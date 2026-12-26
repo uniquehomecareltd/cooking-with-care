@@ -121,11 +121,12 @@ export async function getClientByToken(token: string): Promise<ClientProfile | n
 }
 
 export async function saveClient(
-  input: Omit<ClientProfile, "id" | "shareToken" | "isSample" | "archivedAt"> & {
+  input: Omit<ClientProfile, "id" | "shareToken" | "isSample" | "archivedAt" | "axiscareId"> & {
     id?: string;
     shareToken?: string;
     isSample?: boolean;
     archivedAt?: string | null;
+    axiscareId?: string | null;
   },
 ): Promise<ClientProfile> {
   const id = input.id ?? newId("client");
@@ -135,8 +136,8 @@ export async function saveClient(
     `insert into clients (
       id, share_token, display_name, preferred_name, town, allergies, conditions,
       iddsi_food, iddsi_fluid, salt_notes, preferences, care_plan_notes,
-      kitchen_notes, hydration_notes, eating_mode, is_sample, updated_at
-    ) values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16, now())
+      kitchen_notes, hydration_notes, eating_mode, is_sample, allergies_verified, axiscare_id, updated_at
+    ) values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, now())
     on conflict (id) do update set
       display_name = excluded.display_name,
       preferred_name = excluded.preferred_name,
@@ -151,6 +152,7 @@ export async function saveClient(
       kitchen_notes = excluded.kitchen_notes,
       hydration_notes = excluded.hydration_notes,
       eating_mode = excluded.eating_mode,
+      allergies_verified = excluded.allergies_verified,
       updated_at = now()`,
     [
       id,
@@ -169,6 +171,8 @@ export async function saveClient(
       input.hydrationNotes,
       input.eatingMode,
       existing?.isSample ?? input.isSample ?? false,
+      input.allergiesVerified ?? false,
+      existing?.axiscareId ?? input.axiscareId ?? null,
     ],
   );
   const saved = await getClient(id);

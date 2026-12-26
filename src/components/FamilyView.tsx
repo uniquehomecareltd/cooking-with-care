@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RecipeImage } from "@/components/RecipeImage";
 import { ShoppingList } from "@/components/ShoppingList";
-import { IDDSI_FLUID, IDDSI_FOOD, SLOT_LABELS } from "@/lib/constants";
+import { SLOT_LABELS } from "@/lib/constants";
+import { allergyStatusLabel, formatIddsiFluid, formatIddsiFood } from "@/lib/clinical";
 import { DAYS, MEAL_SLOTS, type FamilyNote, type FamilyPick, type MealSlot, type Recipe, type SafetyIssue, type ShoppingItem } from "@/lib/types";
 
 type FamilyRecipe = {
@@ -18,9 +19,10 @@ type FamilyPayload = {
     preferredName: string;
     displayName: string;
     allergies: string[];
+    allergiesVerified: boolean;
     conditions: string[];
-    iddsiFood: number;
-    iddsiFluid: number;
+    iddsiFood: number | null;
+    iddsiFluid: number | null;
     saltNotes: string;
     preferences: string;
   };
@@ -143,11 +145,15 @@ export function FamilyView({
         <section className="card p-5">
           <h2>Meals for {data.client.preferredName}</h2>
           <p className="mt-2">
-            IDDSI food texture: {IDDSI_FOOD[data.client.iddsiFood]}. IDDSI drinks: {IDDSI_FLUID[data.client.iddsiFluid]}.
+            IDDSI food texture: {formatIddsiFood(data.client.iddsiFood)}. IDDSI drinks: {formatIddsiFluid(data.client.iddsiFluid)}.
           </p>
           <p className="mt-1">Week of {data.weekStart}. Choose breakfast, lunch, dinner, snacks and drinks for each day.</p>
           <p className="mt-1">
-            Allergies: {data.client.allergies.join(", ") || "none recorded"}.
+            Allergies: {allergyStatusLabel(data.client)}
+            {!data.client.allergiesVerified && data.client.allergies.length > 0
+              ? ". Allergies: Not yet verified — check AxisCare"
+              : ""}
+            .
           </p>
           {data.client.preferences && <p className="mt-2">{data.client.preferences}</p>}
           {data.client.saltNotes && <p className="mt-2">{data.client.saltNotes}</p>}

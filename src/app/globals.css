@@ -94,6 +94,11 @@ button, input, select, textarea {
   color: #9f1239;
 }
 
+.chip-amber {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+
 .chip-sage {
   background: #e7efe4;
   color: #315c34;

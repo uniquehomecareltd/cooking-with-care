@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AxisCareReminder } from "@/components/AxisCareReminder";
 import { ClientActions } from "@/components/ClientActions";
+import { ClinicalBadges } from "@/components/ClinicalBadges";
 import { StaffShell } from "@/components/StaffShell";
-import { CONDITION_TIPS, IDDSI_FLUID, IDDSI_FOOD } from "@/lib/constants";
+import { CONDITION_TIPS } from "@/lib/constants";
+import { formatIddsiFluid, formatIddsiFood } from "@/lib/clinical";
 import { getClient, listFamilyNotes, listNourishmentLogs, listRecipes } from "@/lib/queries";
 import { recipeSafety, recipeScoreForClient } from "@/lib/safety";
 import { mondayOf } from "@/lib/week";
@@ -56,10 +58,12 @@ export default async function ClientDetailPage({
         <section className="card p-5">
           <h2 className="text-xl">Safety snapshot</h2>
           <p className="mt-2">
-            <strong>IDDSI food:</strong> {IDDSI_FOOD[client.iddsiFood]}
+            <strong>IDDSI food:</strong>{" "}
+            {client.iddsiFood == null ? "Not yet verified — check AxisCare" : formatIddsiFood(client.iddsiFood)}
           </p>
           <p>
-            <strong>IDDSI fluids:</strong> {IDDSI_FLUID[client.iddsiFluid]}
+            <strong>IDDSI fluids:</strong>{" "}
+            {client.iddsiFluid == null ? "Not yet verified — check AxisCare" : formatIddsiFluid(client.iddsiFluid)}
           </p>
           {client.eatingMode && (
             <p className="mt-2">
@@ -74,12 +78,9 @@ export default async function ClientDetailPage({
                 {condition}
               </span>
             ))}
-            {client.allergies.length === 0 && <span className="chip">No allergies recorded</span>}
-            {client.allergies.map((allergy) => (
-              <span key={allergy} className="chip chip-warn">
-                {allergy}
-              </span>
-            ))}
+          </div>
+          <div className="mt-3">
+            <ClinicalBadges client={client} />
           </div>
         </section>
         <section className="card p-5">

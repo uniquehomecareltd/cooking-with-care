@@ -11,14 +11,22 @@ export function normaliseAllergen(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+function allergenKeys(value: string): string[] {
+  const normalised = normaliseAllergen(value);
+  if (normalised === "gluten" || normalised === "cereals containing gluten") {
+    return ["gluten", "cereals containing gluten"];
+  }
+  return [normalised];
+}
+
 export function allergenClash(
   recipeAllergens: string[],
   clientAllergies: string[],
 ): string[] {
-  const client = new Set(clientAllergies.map(normaliseAllergen));
+  const client = new Set(clientAllergies.flatMap(allergenKeys));
   const hits: string[] = [];
   for (const allergen of recipeAllergens) {
-    if (client.has(normaliseAllergen(allergen))) {
+    if (allergenKeys(allergen).some((key) => client.has(key))) {
       hits.push(allergen);
     }
   }
@@ -35,16 +43,35 @@ export function recipeSafety(recipe: Recipe, client: ClientProfile): SafetyIssue
       message: `Contains ${allergen}, which is recorded as an allergy for ${client.preferredName || client.displayName}. Do not serve unless the care plan says otherwise.`,
     });
   }
+  if (!client.allergiesVerified) {
+    issues.push({
+      kind: "allergen",
+      severity: "caution",
+      message: "Allergies: Not yet verified — check AxisCare before serving.",
+    });
+  }
 
   if (recipe.category === "Nourishing Drinks") {
     const drinkLevel = recipe.iddsiFluid ?? 0;
-    if (drinkLevel !== client.iddsiFluid) {
+    if (client.iddsiFluid == null) {
+      issues.push({
+        kind: "iddsi-fluid",
+        severity: "caution",
+        message: "IDDSI: Not yet verified — check AxisCare before offering this drink.",
+      });
+    } else if (drinkLevel !== client.iddsiFluid) {
       issues.push({
         kind: "iddsi-fluid",
         severity: "block",
         message: `This drink is ${IDDSI_FLUID[drinkLevel] ?? `Level ${drinkLevel}`}, but the prescribed fluid level is ${IDDSI_FLUID[client.iddsiFluid] ?? `Level ${client.iddsiFluid}`}. Follow the SALT plan.`,
       });
     }
+  } else if (client.iddsiFood == null) {
+    issues.push({
+      kind: "iddsi-food",
+      severity: "caution",
+      message: "IDDSI: Not yet verified — check AxisCare before serving.",
+    });
   } else if (recipe.iddsiFood != null && recipe.iddsiFood !== client.iddsiFood) {
     const softerOk =
       client.iddsiFood === 7 && recipe.iddsiFood >= 6
