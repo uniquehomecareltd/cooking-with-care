@@ -19,8 +19,8 @@ describe("shopping list", () => {
     expect(milk?.inCupboard).toBe(true);
     const groups = groupByAisle(items);
     expect(groups.some((group) => group.aisle === "Dairy & eggs")).toBe(true);
-    expect(shoppingListText(items, "Sample list")).toContain("already in");
-    expect(shoppingListText(items, "Sample list")).toContain("Check cupboards");
-    expect(shoppingListText(items, "Sample list", { stillToBuyOnly: true })).not.toContain("Milk");
+    expect(shoppingListText(items, "Weekly list")).toContain("already in");
+    expect(shoppingListText(items, "Weekly list")).toContain("Check cupboards");
+    expect(shoppingListText(items, "Weekly list", { stillToBuyOnly: true })).not.toContain("Milk");
   });
 });

@@ -1,11 +1,14 @@
 import {
   addFamilyNote,
+  deleteFamilyNote,
   getClientByToken,
+  getFamilyNote,
   listFamilyNotes,
   listFamilyPicks,
   listRecipes,
   setFamilyPick,
   shoppingForRecipes,
+  updateFamilyNote,
 } from "@/lib/queries";
 import { hasBlockingIssue, recipeSafety, recipeScoreForClient } from "@/lib/safety";
 import { MEAL_SLOTS, type MealSlot } from "@/lib/types";
@@ -50,7 +53,6 @@ export async function GET(
         iddsiFluid: client.iddsiFluid,
         saltNotes: client.saltNotes,
         preferences: client.preferences,
-        isSample: client.isSample,
       },
       weekStart,
       recipes: suitable,
@@ -112,5 +114,41 @@ export async function POST(
   if (note.length > 500) return Response.json({ error: "Please keep the note under 500 characters." }, { status: 400 });
   const weekStart = body.weekStart || mondayOf();
   await addFamilyNote(client.id, weekStart, note);
+  return GET(request, context);
+}
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ token: string }> },
+) {
+  const { token } = await context.params;
+  const client = await getClientByToken(token);
+  if (!client) return Response.json({ error: "This family link is not valid." }, { status: 404 });
+  const body = (await request.json()) as { id?: string; note?: string };
+  const existing = body.id ? await getFamilyNote(body.id) : null;
+  if (!existing || existing.clientId !== client.id) {
+    return Response.json({ error: "Note not found." }, { status: 404 });
+  }
+  const note = String(body.note ?? "").trim();
+  if (note.length < 2) return Response.json({ error: "Please write a short note." }, { status: 400 });
+  if (note.length > 500) return Response.json({ error: "Please keep the note under 500 characters." }, { status: 400 });
+  await updateFamilyNote(existing.id, note);
+  return GET(request, context);
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ token: string }> },
+) {
+  const { token } = await context.params;
+  const client = await getClientByToken(token);
+  if (!client) return Response.json({ error: "This family link is not valid." }, { status: 404 });
+  const url = new URL(request.url);
+  const id = url.searchParams.get("id") ?? "";
+  const existing = id ? await getFamilyNote(id) : null;
+  if (!existing || existing.clientId !== client.id) {
+    return Response.json({ error: "Note not found." }, { status: 404 });
+  }
+  await deleteFamilyNote(existing.id);
   return GET(request, context);
 }

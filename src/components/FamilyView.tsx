@@ -23,7 +23,6 @@ type FamilyPayload = {
     iddsiFluid: number;
     saltNotes: string;
     preferences: string;
-    isSample: boolean;
   };
   weekStart: string;
   recipes: FamilyRecipe[];
@@ -92,6 +91,37 @@ export function FamilyView({
     await refresh(payload);
   }
 
+  async function editNote(id: string, current: string) {
+    const next = window.prompt("Update this note", current);
+    if (next == null) return;
+    const response = await fetch(`/api/family/${token}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, note: next }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setMessage(payload.error || "The note could not be updated.");
+      return;
+    }
+    setMessage("Note updated.");
+    await refresh(payload);
+  }
+
+  async function removeNote(id: string) {
+    if (!window.confirm("Delete this note?")) return;
+    const response = await fetch(`/api/family/${token}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setMessage(payload.error || "The note could not be deleted.");
+      return;
+    }
+    setMessage("Note deleted.");
+    await refresh(payload);
+  }
+
   return (
     <div className="family-view min-h-screen bg-[var(--cream)] pb-10">
       <header className="border-b border-[var(--line)] bg-[var(--teal-dark)] px-4 py-5 text-white">
@@ -110,9 +140,6 @@ export function FamilyView({
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
-        {data.client.isSample && (
-          <p className="mb-4 rounded-xl bg-[#eef6ea] p-3">Sample family view for training. Not a real client record.</p>
-        )}
         <section className="card p-5">
           <h2>Meals for {data.client.preferredName}</h2>
           <p className="mt-2">
@@ -219,7 +246,15 @@ export function FamilyView({
           <ul className="mt-4 space-y-2">
             {data.notes.map((item) => (
               <li key={item.id} className="rounded-xl bg-[var(--cream)] p-3">
-                {item.note}
+                <p>{item.note}</p>
+                <div className="mt-2 flex flex-wrap gap-2 no-print">
+                  <button type="button" className="btn btn-secondary" onClick={() => editNote(item.id, item.note)}>
+                    Edit
+                  </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => removeNote(item.id)}>
+                    Delete
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

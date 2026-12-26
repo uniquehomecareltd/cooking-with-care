@@ -1,5 +1,5 @@
 import { parseClient } from "@/lib/parse-client";
-import { getClient, saveClient } from "@/lib/queries";
+import { deleteClient, getClient, saveClient, setClientArchived } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -26,5 +26,20 @@ export async function PATCH(
     return Response.json({ error: parsed.error }, { status: 400 });
   }
   const saved = await saveClient({ ...parsed, id });
+  if (typeof body.archived === "boolean") {
+    const archived = await setClientArchived(id, body.archived);
+    return Response.json(archived);
+  }
   return Response.json(saved);
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  const existing = await getClient(id);
+  if (!existing) return Response.json({ error: "Client not found" }, { status: 404 });
+  await deleteClient(id);
+  return Response.json({ ok: true });
 }

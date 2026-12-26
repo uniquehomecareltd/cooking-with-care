@@ -2,10 +2,12 @@ import type {
   ClientProfile,
   FamilyNote,
   FamilyPick,
+  HallOfFameEntry,
   HealthCondition,
   Ingredient,
   MealPlanItem,
   MealSlot,
+  NourishmentLog,
   Recipe,
   RecipeCategory,
   UkAllergen,
@@ -61,6 +63,10 @@ export function mapClient(row: Record<string, unknown>): ClientProfile {
     saltNotes: String(row.salt_notes ?? ""),
     preferences: String(row.preferences ?? ""),
     carePlanNotes: String(row.care_plan_notes ?? ""),
+    kitchenNotes: String(row.kitchen_notes ?? ""),
+    hydrationNotes: String(row.hydration_notes ?? ""),
+    eatingMode: String(row.eating_mode ?? ""),
+    archivedAt: row.archived_at ? String(row.archived_at) : null,
     isSample: Boolean(row.is_sample),
   };
 }
@@ -98,5 +104,32 @@ export function mapFamilyNote(row: Record<string, unknown>): FamilyNote {
     weekStart: asDate(row.week_start),
     note: String(row.note),
     createdAt: String(row.created_at),
+  };
+}
+
+export function mapNourishmentLog(row: Record<string, unknown>): NourishmentLog {
+  return {
+    id: String(row.id),
+    clientId: String(row.client_id),
+    loggedOn: asDate(row.logged_on),
+    mealSlot: String(row.meal_slot ?? ""),
+    textureNotes: String(row.texture_notes ?? ""),
+    amountEaten: String(row.amount_eaten ?? ""),
+    drinksNotes: String(row.drinks_notes ?? ""),
+    notes: String(row.notes ?? ""),
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+export function mapHallOfFame(row: Record<string, unknown>): HallOfFameEntry {
+  return {
+    id: String(row.id),
+    recipeId: row.recipe_id ? String(row.recipe_id) : null,
+    title: String(row.title),
+    cookName: String(row.cook_name ?? ""),
+    story: String(row.story ?? ""),
+    imagePath: row.image_path ? String(row.image_path) : null,
+    imageCredit: String(row.image_credit ?? ""),
   };
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AxisCareReminder } from "@/components/AxisCareReminder";
+import { EmptyState } from "@/components/EmptyState";
 import { RecipeImage } from "@/components/RecipeImage";
 import { StaffShell } from "@/components/StaffShell";
 import { dashboardData } from "@/lib/queries";
@@ -11,8 +12,9 @@ const TILES = [
   { href: "/finder", title: "What can I make?", text: "Match recipes to the kitchen, including 15-minute rescue." },
   { href: "/dementia", title: "Dementia eating modes", text: "Finger foods, Lancashire comfort dishes and plating tips." },
   { href: "/planner", title: "Weekly meal plans", text: "Plan Monday to Sunday, then print a large menu." },
-  { href: "/clients", title: "Client profiles", text: "Sample profiles with allergies, IDDSI and conditions." },
-  { href: "/family", title: "Family portal preview", text: "See the large-print view families can use." },
+  { href: "/clients", title: "Client profiles", text: "Add real clients with allergies, IDDSI and care notes." },
+  { href: "/notes", title: "Texture & nourishment", text: "Record what was served, eaten and drunk on real visits." },
+  { href: "/family", title: "Family portal", text: "Share a large-print weekly view with families." },
   { href: "/hall-of-fame", title: "Carer Kitchen Hall of Fame", text: "Celebrate real Unique Homecare team dishes and photos." },
   { href: "/guide", title: "Eating & drinking well", text: "Hydration, food safety and AxisCare logging." },
 ];
@@ -33,9 +35,11 @@ export default async function DashboardPage() {
               at home. Plan familiar meals, check allergies and texture, and share a clear weekly
               menu with families.
             </p>
-            <p className="mt-3 text-sm text-[#d5ebe8]">
-              Sample profiles only — this app does not hold real client records.
-            </p>
+            <div className="mt-4">
+              <Link href="/clients/new" className="btn btn-secondary">
+                + Add Client
+              </Link>
+            </div>
           </div>
           <div className="min-h-48">
             <RecipeImage
@@ -83,22 +87,34 @@ export default async function DashboardPage() {
           </div>
         </div>
         <div className="card p-5">
-          <h2 className="text-xl">Sample clients this week</h2>
-          <ul className="mt-3 divide-y divide-[var(--line)]">
-            {data.clients.map((client) => (
-              <li key={client.id} className="py-3">
-                <Link href={`/clients/${client.id}`} className="font-bold hover:text-teal">
-                  {client.displayName}
-                </Link>
-                <p className="text-sm text-[var(--muted)]">
-                  {client.conditions.join(" · ") || "No conditions recorded"} · IDDSI food {client.iddsiFood}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl">Clients this week</h2>
+            <Link href="/clients/new" className="text-sm font-bold text-teal">
+              + Add Client
+            </Link>
+          </div>
+          {data.clients.length === 0 ? (
+            <EmptyState
+              title="No clients added yet"
+              text="Add the first real client to start meal plans, shopping lists, texture notes and family sharing."
+            />
+          ) : (
+            <ul className="mt-3 divide-y divide-[var(--line)]">
+              {data.clients.map((client) => (
+                <li key={client.id} className="py-3">
+                  <Link href={`/clients/${client.id}`} className="font-bold hover:text-teal">
+                    {client.displayName}
+                  </Link>
+                  <p className="text-sm text-[var(--muted)]">
+                    {client.conditions.join(" · ") || "No conditions recorded"} · IDDSI food {client.iddsiFood}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
           {data.warningClients.length > 0 && (
             <p className="mt-3 rounded-xl bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]">
-              {data.warningClients.length} sample plan{data.warningClients.length === 1 ? "" : "s"} have
+              {data.warningClients.length} meal plan{data.warningClients.length === 1 ? "" : "s"} have
               allergy or texture warnings to review.
             </p>
           )}

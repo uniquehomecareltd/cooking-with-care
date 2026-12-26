@@ -1,38 +1,27 @@
 import { sqlUnsafe } from "./db";
-import { SEED_CLIENTS } from "./clients-seed";
+import { KNOWN_SAMPLE_CLIENT_IDS, KNOWN_SAMPLE_SHARE_TOKENS } from "./demo-cleanup";
+import { SEED_HALL_OF_FAME } from "./hall-of-fame-seed";
 import { SEED_RECIPES } from "./recipes-seed";
-import { mondayOf, newId } from "./week";
 
 export async function seedIfEmpty(): Promise<void> {
+  await removeKnownSampleClients();
   await syncSeedRecipes();
+  await syncSeedHallOfFame();
+}
 
-  const clientCount = await sqlUnsafe<{ count: string }>("select count(*)::text as count from clients");
-  if (Number(clientCount[0]?.count ?? 0) === 0) {
-    for (const client of SEED_CLIENTS) {
-      await sqlUnsafe(
-        `insert into clients (
-          id, share_token, display_name, preferred_name, town, allergies, conditions,
-          iddsi_food, iddsi_fluid, salt_notes, preferences, care_plan_notes, is_sample
-        ) values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13)`,
-        [
-          client.id,
-          client.shareToken,
-          client.displayName,
-          client.preferredName,
-          client.town,
-          JSON.stringify(client.allergies),
-          JSON.stringify(client.conditions),
-          client.iddsiFood,
-          client.iddsiFluid,
-          client.saltNotes,
-          client.preferences,
-          client.carePlanNotes,
-          client.isSample,
-        ],
-      );
-    }
-    await seedSamplePlans();
-  }
+export async function removeKnownSampleClients(): Promise<void> {
+  const idPlaceholders = KNOWN_SAMPLE_CLIENT_IDS.map((_, index) => `$${index + 1}`).join(", ");
+  const tokenOffset = KNOWN_SAMPLE_CLIENT_IDS.length;
+  const tokenPlaceholders = KNOWN_SAMPLE_SHARE_TOKENS.map(
+    (_, index) => `$${tokenOffset + index + 1}`,
+  ).join(", ");
+  await sqlUnsafe(
+    `delete from clients
+     where id in (${idPlaceholders})
+        or share_token in (${tokenPlaceholders})
+        or (is_sample = true and id like 'sample-%')`,
+    [...KNOWN_SAMPLE_CLIENT_IDS, ...KNOWN_SAMPLE_SHARE_TOKENS],
+  );
 }
 
 async function syncSeedRecipes(): Promise<void> {
@@ -49,6 +38,28 @@ async function syncSeedRecipes(): Promise<void> {
     if (current.is_seed) {
       await refreshSeedRecipe(recipe);
     }
+  }
+}
+
+async function syncSeedHallOfFame(): Promise<void> {
+  const existing = await sqlUnsafe<{ id: string }>("select id from hall_of_fame");
+  const known = new Set(existing.map((row) => row.id));
+  for (const entry of SEED_HALL_OF_FAME) {
+    if (known.has(entry.id)) continue;
+    await sqlUnsafe(
+      `insert into hall_of_fame (
+        id, recipe_id, title, cook_name, story, image_path, image_credit
+      ) values ($1,$2,$3,$4,$5,$6,$7)`,
+      [
+        entry.id,
+        entry.recipeId,
+        entry.title,
+        entry.cookName,
+        entry.story,
+        entry.imagePath,
+        entry.imageCredit,
+      ],
+    );
   }
 }
 
@@ -127,33 +138,4 @@ function recipeValues(recipe: (typeof SEED_RECIPES)[number], isSeed: boolean) {
     recipe.imageCredit,
     isSeed,
   ];
-}
-
-async function seedSamplePlans(): Promise<void> {
-  const week = mondayOf();
-  const plans: Array<[string, number, string, string]> = [
-    ["sample-margaret-hale", 0, "breakfast", "porridge-honey-banana"],
-    ["sample-margaret-hale", 0, "lunch", "fish-pie"],
-    ["sample-margaret-hale", 0, "dinner", "chicken-tomato-pepper"],
-    ["sample-margaret-hale", 0, "snack", "stewed-apple-custard"],
-    ["sample-margaret-hale", 0, "drink", "warm-cocoa"],
-    ["sample-arthur-bennett", 0, "breakfast", "porridge-honey-banana"],
-    ["sample-arthur-bennett", 0, "lunch", "cream-chicken-soup"],
-    ["sample-arthur-bennett", 0, "dinner", "sausage-mash-gravy"],
-    ["sample-arthur-bennett", 0, "drink", "banana-milkshake"],
-    ["sample-patricia-quinn", 0, "breakfast", "overnight-oats-apple"],
-    ["sample-patricia-quinn", 0, "lunch", "vegetable-broth"],
-    ["sample-patricia-quinn", 0, "dinner", "baked-salmon-mash"],
-    ["sample-dorothy-ellis", 0, "breakfast", "porridge-honey-banana"],
-    ["sample-dorothy-ellis", 0, "lunch", "tomato-soup-bread"],
-    ["sample-dorothy-ellis", 0, "dinner", "shepherds-pie"],
-  ];
-  for (const [clientId, day, slot, recipeId] of plans) {
-    await sqlUnsafe(
-      `insert into meal_plan_items (id, client_id, week_start, day_of_week, slot, recipe_id)
-       values ($1,$2,$3,$4,$5,$6)
-       on conflict (client_id, week_start, day_of_week, slot) do nothing`,
-      [newId("plan"), clientId, week, day, slot, recipeId],
-    );
-  }
 }

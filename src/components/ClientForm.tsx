@@ -5,6 +5,16 @@ import { useState } from "react";
 import { IDDSI_FLUID, IDDSI_FOOD } from "@/lib/constants";
 import { HEALTH_CONDITIONS, UK_ALLERGENS, type ClientProfile } from "@/lib/types";
 
+const EATING_MODES = [
+  "",
+  "Finger foods",
+  "Soft and bite-sized",
+  "Minced and moist",
+  "Pureed",
+  "High-contrast plating",
+  "Small nourishing portions",
+];
+
 export function ClientForm({ client }: { client?: ClientProfile }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -19,6 +29,9 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
     saltNotes: client?.saltNotes ?? "",
     preferences: client?.preferences ?? "",
     carePlanNotes: client?.carePlanNotes ?? "",
+    kitchenNotes: client?.kitchenNotes ?? "",
+    hydrationNotes: client?.hydrationNotes ?? "",
+    eatingMode: client?.eatingMode ?? "",
   });
 
   async function onSubmit(event: React.FormEvent) {
@@ -30,7 +43,7 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
     });
     const data = await response.json();
     if (!response.ok) {
-      setError(data.error || "Could not save the profile.");
+      setError(data.error || "Could not save the client.");
       return;
     }
     router.push(`/clients/${data.id}`);
@@ -40,21 +53,38 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
   return (
     <form onSubmit={onSubmit} className="card space-y-4 p-5">
       <p className="rounded-xl bg-[#eef6ea] p-3 text-sm">
-        Use sample or training profiles only. Do not enter real client records in this demo app.
+        Enter this person&apos;s real care details. Use initials if you prefer not to store a full
+        name.
       </p>
       {error && <p className="rounded-xl bg-[var(--warn-bg)] p-3 text-[var(--warn)]">{error}</p>}
       <label className="block">
-        <span className="font-bold">Display name</span>
-        <input className="field mt-1" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} required />
+        <span className="font-bold">Name or initials</span>
+        <input
+          className="field mt-1"
+          value={form.displayName}
+          onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+          placeholder="e.g. Client initials or preferred name"
+          required
+        />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
           <span className="font-bold">Preferred name</span>
-          <input className="field mt-1" value={form.preferredName} onChange={(e) => setForm({ ...form, preferredName: e.target.value })} />
+          <input
+            className="field mt-1"
+            value={form.preferredName}
+            onChange={(e) => setForm({ ...form, preferredName: e.target.value })}
+            placeholder="e.g. how they like to be addressed"
+          />
         </label>
         <label>
           <span className="font-bold">Town</span>
-          <input className="field mt-1" value={form.town} onChange={(e) => setForm({ ...form, town: e.target.value })} />
+          <input
+            className="field mt-1"
+            value={form.town}
+            onChange={(e) => setForm({ ...form, town: e.target.value })}
+            placeholder="e.g. town or area"
+          />
         </label>
       </div>
       <fieldset>
@@ -124,19 +154,41 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
         </label>
       </div>
       <label className="block">
-        <span className="font-bold">SALT plan notes</span>
-        <textarea className="field mt-1" rows={3} value={form.saltNotes} onChange={(e) => setForm({ ...form, saltNotes: e.target.value })} />
+        <span className="font-bold">Eating-mode preference</span>
+        <select
+          className="field mt-1"
+          value={form.eatingMode}
+          onChange={(e) => setForm({ ...form, eatingMode: e.target.value })}
+        >
+          {EATING_MODES.map((mode) => (
+            <option key={mode || "none"} value={mode}>
+              {mode || "No specific eating mode recorded"}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="block">
-        <span className="font-bold">Food preferences</span>
-        <textarea className="field mt-1" rows={3} value={form.preferences} onChange={(e) => setForm({ ...form, preferences: e.target.value })} />
+        <span className="font-bold">SALT plan notes</span>
+        <textarea className="field mt-1" rows={3} value={form.saltNotes} onChange={(e) => setForm({ ...form, saltNotes: e.target.value })} placeholder="Texture or thickening instructions from the SALT plan" />
+      </label>
+      <label className="block">
+        <span className="font-bold">Hydration notes</span>
+        <textarea className="field mt-1" rows={3} value={form.hydrationNotes} onChange={(e) => setForm({ ...form, hydrationNotes: e.target.value })} placeholder="Preferred drinks, cups, and reminders to leave a drink within reach" />
+      </label>
+      <label className="block">
+        <span className="font-bold">Likes and dislikes</span>
+        <textarea className="field mt-1" rows={3} value={form.preferences} onChange={(e) => setForm({ ...form, preferences: e.target.value })} placeholder="Foods they enjoy, foods to avoid, and mealtime preferences" />
+      </label>
+      <label className="block">
+        <span className="font-bold">Cupboard and kitchen notes</span>
+        <textarea className="field mt-1" rows={3} value={form.kitchenNotes} onChange={(e) => setForm({ ...form, kitchenNotes: e.target.value })} placeholder="What is usually in the kitchen, storage notes, and shopping reminders" />
       </label>
       <label className="block">
         <span className="font-bold">Care plan notes</span>
-        <textarea className="field mt-1" rows={3} value={form.carePlanNotes} onChange={(e) => setForm({ ...form, carePlanNotes: e.target.value })} />
+        <textarea className="field mt-1" rows={3} value={form.carePlanNotes} onChange={(e) => setForm({ ...form, carePlanNotes: e.target.value })} placeholder="Notes from the care plan that carers should follow at mealtimes" />
       </label>
       <button className="btn btn-primary" type="submit">
-        Save profile
+        Save client
       </button>
     </form>
   );

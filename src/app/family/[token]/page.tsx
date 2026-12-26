@@ -45,7 +45,6 @@ export default async function FamilyClientPage({
           iddsiFluid: client.iddsiFluid,
           saltNotes: client.saltNotes,
           preferences: client.preferences,
-          isSample: client.isSample,
         },
         weekStart,
         recipes: recipes

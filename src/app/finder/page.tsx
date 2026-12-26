@@ -81,12 +81,12 @@ export default function FinderPage() {
         {rescue && (
           <p className="mb-3 rounded-xl bg-[#eef6ea] p-3 text-sm">
             Rescue mode shows up to 3 safe, comforting meals that take 15 minutes or less. Choose a
-            sample client to hide allergy or texture clashes. Always follow that person&apos;s care
+            client to hide allergy or texture clashes. Always follow that person&apos;s care
             plan.
           </p>
         )}
         <label className="mb-3 block">
-          <span className="font-bold">Check against a sample client</span>
+          <span className="font-bold">Check against a client</span>
           <select
             className="field mt-1"
             value={clientId}

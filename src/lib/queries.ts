@@ -1,13 +1,23 @@
 import { sql } from "./db";
-import { mapClient, mapFamilyNote, mapFamilyPick, mapPlanItem, mapRecipe } from "./map";
+import {
+  mapClient,
+  mapFamilyNote,
+  mapFamilyPick,
+  mapHallOfFame,
+  mapNourishmentLog,
+  mapPlanItem,
+  mapRecipe,
+} from "./map";
 import { recipeSafety } from "./safety";
 import { buildShoppingList } from "./shopping";
 import type {
   ClientProfile,
   FamilyNote,
   FamilyPick,
+  HallOfFameEntry,
   MealPlanItem,
   MealSlot,
+  NourishmentLog,
   Recipe,
   ShoppingItem,
 } from "./types";
@@ -88,9 +98,11 @@ export async function setFavourite(id: string, isFavourite: boolean): Promise<vo
   ]);
 }
 
-export async function listClients(): Promise<ClientProfile[]> {
+export async function listClients(options?: { includeArchived?: boolean }): Promise<ClientProfile[]> {
   const rows = await sql<Record<string, unknown>>(
-    "select * from clients order by display_name",
+    options?.includeArchived
+      ? "select * from clients order by display_name"
+      : "select * from clients where archived_at is null order by display_name",
   );
   return rows.map(mapClient);
 }
@@ -102,17 +114,18 @@ export async function getClient(id: string): Promise<ClientProfile | null> {
 
 export async function getClientByToken(token: string): Promise<ClientProfile | null> {
   const rows = await sql<Record<string, unknown>>(
-    "select * from clients where share_token = $1",
+    "select * from clients where share_token = $1 and archived_at is null",
     [token],
   );
   return rows[0] ? mapClient(rows[0]) : null;
 }
 
 export async function saveClient(
-  input: Omit<ClientProfile, "id" | "shareToken" | "isSample"> & {
+  input: Omit<ClientProfile, "id" | "shareToken" | "isSample" | "archivedAt"> & {
     id?: string;
     shareToken?: string;
     isSample?: boolean;
+    archivedAt?: string | null;
   },
 ): Promise<ClientProfile> {
   const id = input.id ?? newId("client");
@@ -121,8 +134,9 @@ export async function saveClient(
   await sql(
     `insert into clients (
       id, share_token, display_name, preferred_name, town, allergies, conditions,
-      iddsi_food, iddsi_fluid, salt_notes, preferences, care_plan_notes, is_sample, updated_at
-    ) values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13, now())
+      iddsi_food, iddsi_fluid, salt_notes, preferences, care_plan_notes,
+      kitchen_notes, hydration_notes, eating_mode, is_sample, updated_at
+    ) values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16, now())
     on conflict (id) do update set
       display_name = excluded.display_name,
       preferred_name = excluded.preferred_name,
@@ -134,6 +148,9 @@ export async function saveClient(
       salt_notes = excluded.salt_notes,
       preferences = excluded.preferences,
       care_plan_notes = excluded.care_plan_notes,
+      kitchen_notes = excluded.kitchen_notes,
+      hydration_notes = excluded.hydration_notes,
+      eating_mode = excluded.eating_mode,
       updated_at = now()`,
     [
       id,
@@ -148,12 +165,27 @@ export async function saveClient(
       input.saltNotes,
       input.preferences,
       input.carePlanNotes,
+      input.kitchenNotes,
+      input.hydrationNotes,
+      input.eatingMode,
       existing?.isSample ?? input.isSample ?? false,
     ],
   );
   const saved = await getClient(id);
   if (!saved) throw new Error("Client could not be saved");
   return saved;
+}
+
+export async function setClientArchived(id: string, archived: boolean): Promise<ClientProfile | null> {
+  await sql(
+    "update clients set archived_at = $2, updated_at = now() where id = $1",
+    [id, archived ? new Date().toISOString() : null],
+  );
+  return getClient(id);
+}
+
+export async function deleteClient(id: string): Promise<void> {
+  await sql("delete from clients where id = $1", [id]);
 }
 
 export async function listPlanItems(
@@ -251,6 +283,21 @@ export async function addFamilyNote(
   return saved;
 }
 
+export async function updateFamilyNote(id: string, note: string): Promise<FamilyNote | null> {
+  await sql("update family_notes set note = $2 where id = $1", [id, note]);
+  const rows = await sql<Record<string, unknown>>("select * from family_notes where id = $1", [id]);
+  return rows[0] ? mapFamilyNote(rows[0]) : null;
+}
+
+export async function deleteFamilyNote(id: string): Promise<void> {
+  await sql("delete from family_notes where id = $1", [id]);
+}
+
+export async function getFamilyNote(id: string): Promise<FamilyNote | null> {
+  const rows = await sql<Record<string, unknown>>("select * from family_notes where id = $1", [id]);
+  return rows[0] ? mapFamilyNote(rows[0]) : null;
+}
+
 export async function listCupboard(
   clientId: string,
   weekStart: string,
@@ -309,4 +356,120 @@ export async function dashboardData() {
     warningClients,
     week,
   };
+}
+
+export async function listNourishmentLogs(clientId?: string): Promise<NourishmentLog[]> {
+  const rows = clientId
+    ? await sql<Record<string, unknown>>(
+        "select * from nourishment_logs where client_id = $1 order by logged_on desc, created_at desc",
+        [clientId],
+      )
+    : await sql<Record<string, unknown>>(
+        "select * from nourishment_logs order by logged_on desc, created_at desc",
+      );
+  return rows.map(mapNourishmentLog);
+}
+
+export async function getNourishmentLog(id: string): Promise<NourishmentLog | null> {
+  const rows = await sql<Record<string, unknown>>(
+    "select * from nourishment_logs where id = $1",
+    [id],
+  );
+  return rows[0] ? mapNourishmentLog(rows[0]) : null;
+}
+
+export async function saveNourishmentLog(input: {
+  id?: string;
+  clientId: string;
+  loggedOn: string;
+  mealSlot: string;
+  textureNotes: string;
+  amountEaten: string;
+  drinksNotes: string;
+  notes: string;
+}): Promise<NourishmentLog> {
+  const id = input.id ?? newId("log");
+  await sql(
+    `insert into nourishment_logs (
+      id, client_id, logged_on, meal_slot, texture_notes, amount_eaten, drinks_notes, notes, updated_at
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8, now())
+    on conflict (id) do update set
+      logged_on = excluded.logged_on,
+      meal_slot = excluded.meal_slot,
+      texture_notes = excluded.texture_notes,
+      amount_eaten = excluded.amount_eaten,
+      drinks_notes = excluded.drinks_notes,
+      notes = excluded.notes,
+      updated_at = now()`,
+    [
+      id,
+      input.clientId,
+      input.loggedOn,
+      input.mealSlot,
+      input.textureNotes,
+      input.amountEaten,
+      input.drinksNotes,
+      input.notes,
+    ],
+  );
+  const saved = await getNourishmentLog(id);
+  if (!saved) throw new Error("Texture and nourishment note could not be saved");
+  return saved;
+}
+
+export async function deleteNourishmentLog(id: string): Promise<void> {
+  await sql("delete from nourishment_logs where id = $1", [id]);
+}
+
+export async function listHallOfFame(): Promise<HallOfFameEntry[]> {
+  const rows = await sql<Record<string, unknown>>(
+    "select * from hall_of_fame order by created_at, title",
+  );
+  return rows.map(mapHallOfFame);
+}
+
+export async function getHallOfFame(id: string): Promise<HallOfFameEntry | null> {
+  const rows = await sql<Record<string, unknown>>("select * from hall_of_fame where id = $1", [id]);
+  return rows[0] ? mapHallOfFame(rows[0]) : null;
+}
+
+export async function saveHallOfFame(input: {
+  id?: string;
+  recipeId?: string | null;
+  title: string;
+  cookName: string;
+  story: string;
+  imagePath?: string | null;
+  imageCredit: string;
+}): Promise<HallOfFameEntry> {
+  const id = input.id ?? newId("fame");
+  await sql(
+    `insert into hall_of_fame (
+      id, recipe_id, title, cook_name, story, image_path, image_credit, updated_at
+    ) values ($1,$2,$3,$4,$5,$6,$7, now())
+    on conflict (id) do update set
+      recipe_id = excluded.recipe_id,
+      title = excluded.title,
+      cook_name = excluded.cook_name,
+      story = excluded.story,
+      image_path = excluded.image_path,
+      image_credit = excluded.image_credit,
+      updated_at = now()`,
+    [
+      id,
+      input.recipeId ?? null,
+      input.title,
+      input.cookName,
+      input.story,
+      input.imagePath ?? null,
+      input.imageCredit,
+    ],
+  );
+  const saved = await getHallOfFame(id);
+  if (!saved) throw new Error("Hall of Fame entry could not be saved");
+  return saved;
+}
+
+export async function deleteHallOfFame(id: string): Promise<void> {
+  await sql("delete from hall_of_fame where id = $1", [id]);
 }
