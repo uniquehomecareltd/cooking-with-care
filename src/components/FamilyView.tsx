@@ -21,9 +21,9 @@ type FamilyPayload = {
     allergies: string[];
     allergiesVerified: boolean;
     conditions: string[];
+    saltNotes: string;
     iddsiFood: number | null;
     iddsiFluid: number | null;
-    saltNotes: string;
     preferences: string;
   };
   weekStart: string;
@@ -145,13 +145,13 @@ export function FamilyView({
         <section className="card p-5">
           <h2>Meals for {data.client.preferredName}</h2>
           <p className="mt-2">
-            IDDSI food texture: {formatIddsiFood(data.client.iddsiFood)}. IDDSI drinks: {formatIddsiFluid(data.client.iddsiFluid)}.
+            IDDSI food texture: {formatIddsiFood(data.client.iddsiFood, data.client)}. IDDSI drinks: {formatIddsiFluid(data.client.iddsiFluid, data.client)}.
           </p>
           <p className="mt-1">Week of {data.weekStart}. Choose breakfast, lunch, dinner, snacks and drinks for each day.</p>
           <p className="mt-1">
             Allergies: {allergyStatusLabel(data.client)}
             {!data.client.allergiesVerified && data.client.allergies.length > 0
-              ? ". Allergies: Not yet verified — check AxisCare"
+              ? ". Allergies not recorded — confirm with client/family"
               : ""}
             .
           </p>

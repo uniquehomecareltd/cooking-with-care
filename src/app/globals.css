@@ -99,6 +99,11 @@ button, input, select, textarea {
   color: #8a5a00;
 }
 
+.chip-muted {
+  background: #eceae4;
+  color: #4b5563;
+}
+
 .chip-sage {
   background: #e7efe4;
   color: #315c34;

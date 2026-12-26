@@ -1,7 +1,8 @@
 import {
   ALLERGIES_UNVERIFIED_LABEL,
-  IDDSI_UNVERIFIED_LABEL,
   allergyStatusLabel,
+  hasSwallowingFlag,
+  iddsiBadgeLabel,
   isIddsiUnverified,
   needsAllergyVerificationBadge,
 } from "@/lib/clinical";
@@ -10,15 +11,19 @@ import type { ClientProfile } from "@/lib/types";
 export function ClinicalBadges({
   client,
 }: {
-  client: Pick<ClientProfile, "iddsiFood" | "iddsiFluid" | "allergies" | "allergiesVerified">;
+  client: Pick<
+    ClientProfile,
+    "displayName" | "iddsiFood" | "iddsiFluid" | "allergies" | "allergiesVerified" | "saltNotes"
+  >;
 }) {
   return (
     <div className="flex flex-wrap gap-1">
-      {isIddsiUnverified(client) && <span className="chip chip-amber">{IDDSI_UNVERIFIED_LABEL}</span>}
-      {needsAllergyVerificationBadge(client) && client.allergies.length === 0 && (
-        <span className="chip chip-amber">{ALLERGIES_UNVERIFIED_LABEL}</span>
+      {isIddsiUnverified(client) && (
+        <span className={`chip ${hasSwallowingFlag(client) ? "chip-amber" : "chip-muted"}`}>
+          {iddsiBadgeLabel(client)}
+        </span>
       )}
-      {needsAllergyVerificationBadge(client) && client.allergies.length > 0 && (
+      {needsAllergyVerificationBadge(client) && (
         <span className="chip chip-amber">{ALLERGIES_UNVERIFIED_LABEL}</span>
       )}
       {!needsAllergyVerificationBadge(client) && client.allergies.length === 0 && (
