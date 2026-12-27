@@ -72,6 +72,11 @@ button, input, select, textarea {
   color: white;
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn-secondary {
   background: white;
   color: var(--teal-dark);

@@ -87,7 +87,37 @@ export function adminSession(identity: VerifiedIdentity): Response | null {
   return Response.json({ error: "Forbidden" }, { status: 403 });
 }
 
-export async function requireImportAccess(request: Request): Promise<
+export async function requireImportAdmin(request: Request): Promise<
+  | { ok: true; identity: VerifiedIdentity; caller: ImportCaller }
+  | { ok: false; status: 401 | 403 | 410; caller: ImportCaller; outcome: string }
+> {
+  const caller = await readCaller(request);
+  if (importExpired()) {
+    return { ok: false, status: 410, caller, outcome: "expired" };
+  }
+  const identity = await requireIdentity(request);
+  if (identity instanceof Response) {
+    return { ok: false, status: 401, caller, outcome: "unauthorized" };
+  }
+  const admin = adminSession(identity);
+  if (admin) {
+    return { ok: false, status: 403, caller, outcome: "forbidden" };
+  }
+  return {
+    ok: true,
+    identity,
+    caller: {
+      userId: identity.sub,
+      email: identity.kind === "person" ? identity.email || null : null,
+      ip: caller.ip,
+    },
+  };
+}
+
+export async function requireImportAccess(
+  request: Request,
+  token = request.headers.get("x-import-token"),
+): Promise<
   | { ok: true; identity: VerifiedIdentity; caller: ImportCaller }
   | { ok: false; response: Response; caller: ImportCaller; outcome: string }
 > {
@@ -108,7 +138,7 @@ export async function requireImportAccess(request: Request): Promise<
       response: Response.json({ error: "Too many failed import token attempts" }, { status: 429 }),
     };
   }
-  if (!importTokenAllowed(request.headers.get("x-import-token"))) {
+  if (!importTokenAllowed(token)) {
     await recordTokenFailure(caller.ip);
     return {
       ok: false,

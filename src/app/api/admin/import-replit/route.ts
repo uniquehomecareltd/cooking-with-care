@@ -1,5 +1,5 @@
-import { requireImportAccess, claimRealImport, finishRealImport, writeImportAudit } from "@/lib/import-guard";
-import { ImportAborted, importReplitTables } from "@/lib/replit-import";
+import { requireImportAccess, writeImportAudit } from "@/lib/import-guard";
+import { runHardenedImport } from "@/lib/import-run";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -61,58 +61,41 @@ export async function POST(request: Request) {
     return Response.json({ error: "Send { tables, dryRun }." }, { status: 400 });
   }
   const dryRun = body.dryRun !== false;
-  let claimId: string | null = null;
-  if (!dryRun && access.identity.stage === "preview") {
-    await writeImportAudit({
-      route: ROUTE,
-      caller: access.caller,
-      dryRun,
-      outcome: "preview_blocked",
-    });
-    return Response.json({ error: "Real imports run on the live app only." }, { status: 403 });
-  }
-  if (!dryRun) {
-    const claim = await claimRealImport();
-    if (claim.status !== "claimed") {
-      await writeImportAudit({
-        route: ROUTE,
-        caller: access.caller,
-        dryRun,
-        outcome: claim.status === "completed" ? "already_imported" : "import_in_progress",
-      });
-      return Response.json(
-        { error: claim.status === "completed" ? "A real import has already completed." : "A real import is already running." },
-        { status: 409 },
-      );
-    }
-    claimId = claim.claimId;
-  }
   try {
-    const tables = await importReplitTables(body.tables, dryRun);
-    if (claimId) await finishRealImport(claimId, true);
+    const result = await runHardenedImport({
+      identity: access.identity,
+      caller: access.caller,
+      tables: body.tables,
+      dryRun,
+    });
     await writeImportAudit({
       route: ROUTE,
       caller: access.caller,
       dryRun,
-      outcome: "ok",
-      tableCounts: tables,
+      outcome:
+        result.status === 200
+          ? "ok"
+          : result.aborted
+            ? "aborted"
+            : result.status === 409
+              ? result.error?.includes("already completed")
+                ? "already_imported"
+                : "import_in_progress"
+              : result.status === 403
+                ? "preview_blocked"
+                : "error",
+      tableCounts: result.tables,
     });
-    return Response.json({ dryRun, tables }, { headers: { "cache-control": "private, no-store" } });
-  } catch (error) {
-    if (claimId) await finishRealImport(claimId, false);
-    if (error instanceof ImportAborted) {
-      await writeImportAudit({
-        route: ROUTE,
-        caller: access.caller,
-        dryRun,
-        outcome: "aborted",
-        tableCounts: error.reports,
-      });
+    if (result.status !== 200) {
       return Response.json(
-        { dryRun, aborted: true, tables: error.reports },
-        { status: 400, headers: { "cache-control": "private, no-store" } },
+        result.aborted
+          ? { dryRun, aborted: true, tables: result.tables }
+          : { error: result.error },
+        { status: result.status, headers: { "cache-control": "private, no-store" } },
       );
     }
+    return Response.json({ dryRun, tables: result.tables }, { headers: { "cache-control": "private, no-store" } });
+  } catch (error) {
     await writeImportAudit({
       route: ROUTE,
       caller: access.caller,

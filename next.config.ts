@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   experimental: {
     middlewareClientMaxBodySize: "30mb",
+    authInterrupts: true,
   },
 };
 
