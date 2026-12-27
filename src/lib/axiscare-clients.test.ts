@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { AXISCARE_CLIENTS, pendingAxisCareImports } from "./axiscare-clients";
+import {
+  AXISCARE_CLIENTS,
+  dietaryUpdatesIfUnchanged,
+  pendingAxisCareImports,
+} from "./axiscare-clients";
 
 const FORBIDDEN = [
   "date of birth",
@@ -45,8 +49,67 @@ describe("AxisCare client import", () => {
     for (const client of AXISCARE_CLIENTS) {
       expect(client.iddsiFood).toBeNull();
       expect(client.iddsiFluid).toBeNull();
-      expect(client.allergiesVerified).toBe(false);
+      if (client.displayName !== "Pattie Bennett") {
+        expect(client.allergiesVerified).toBe(false);
+      }
     }
+  });
+
+  it("applies verified dietary updates for Pattie, Pat, Jean and Paul", () => {
+    const pattie = AXISCARE_CLIENTS.find((client) => client.displayName === "Pattie Bennett")!;
+    expect(pattie.allergies).toEqual(["Gluten"]);
+    expect(pattie.allergiesVerified).toBe(true);
+    expect(pattie.carePlanNotes.toLowerCase()).not.toContain("coeliac");
+    expect(pattie.preferences).toMatch(/gluten-free/i);
+
+    const pat = AXISCARE_CLIENTS.find((client) => client.displayName === "Pat Barton")!;
+    expect(pat.carePlanNotes).toMatch(/soft, low-residue, low-fat diet; avoid onions/i);
+
+    const jean = AXISCARE_CLIENTS.find((client) => client.displayName === "Jean Bampton")!;
+    expect(jean.saltNotes).toMatch(/swallowing and comfort plan/i);
+    expect(jean.saltNotes).toMatch(/5 Dec care note recorded struggling to swallow/i);
+
+    const paul = AXISCARE_CLIENTS.find((client) => client.displayName === "Paul O'Sullivan")!;
+    expect(paul.saltNotes).toMatch(/Cut food into manageable pieces/);
+    expect(paul.saltNotes).toMatch(/do not speak while he eats/i);
+    expect(paul.allergiesVerified).toBe(false);
+
+    const dorothy = AXISCARE_CLIENTS.find((client) => client.displayName === "Dorothy Smith")!;
+    expect(dorothy.saltNotes).toMatch(/Speech and Language Therapy/);
+
+    const scott = AXISCARE_CLIENTS.find((client) => client.displayName === "Margaret Scott")!;
+    expect(scott.allergies).toEqual(["Gluten"]);
+    expect(scott.saltNotes).toMatch(/SALT referral/);
+    expect(scott.allergiesVerified).toBe(false);
+  });
+
+  it("does not overwrite staff edits when applying verified dietary updates", () => {
+    const unchanged = dietaryUpdatesIfUnchanged(
+      {
+        allergies: [],
+        allergiesVerified: false,
+        saltNotes: "",
+        preferences: "",
+        carePlanNotes: "",
+        hydrationNotes: "",
+      },
+      "47",
+    );
+    expect(unchanged.allergies).toEqual(["Gluten"]);
+    expect(unchanged.allergiesVerified).toBe(true);
+
+    const edited = dietaryUpdatesIfUnchanged(
+      {
+        allergies: ["Milk"],
+        allergiesVerified: true,
+        saltNotes: "Staff checked texture in AxisCare.",
+        preferences: "Staff recorded a different preference.",
+        carePlanNotes: "Staff note",
+        hydrationNotes: "",
+      },
+      "47",
+    );
+    expect(edited).toEqual({});
   });
 
   it("does not include dates of birth, addresses, phones, or unrelated diagnoses", () => {
