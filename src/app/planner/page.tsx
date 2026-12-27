@@ -32,7 +32,8 @@ export default async function PlannerIndexPage() {
             <Link key={client.id} href={`/planner/${client.id}`} className="card p-5">
               <h2 className="text-xl">{client.displayName}</h2>
               <p className="text-sm text-[var(--muted)]">
-                {client.conditions.join(" · ") || "No conditions recorded"} · IDDSI {client.iddsiFood}
+                {client.conditions.join(" · ") || "No conditions recorded"}
+                {client.town ? ` · ${client.town}` : ""}
               </p>
             </Link>
           ))}

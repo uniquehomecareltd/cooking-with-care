@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { IDDSI_FLUID, IDDSI_FOOD } from "@/lib/constants";
-import { HEALTH_CONDITIONS, UK_ALLERGENS, type ClientProfile } from "@/lib/types";
+import { CLIENT_ALLERGENS, HEALTH_CONDITIONS, type ClientAllergen, type ClientProfile } from "@/lib/types";
 
 const EATING_MODES = [
   "",
@@ -23,9 +23,10 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
     preferredName: client?.preferredName ?? "",
     town: client?.town ?? "",
     allergies: client?.allergies ?? [],
+    allergiesVerified: client?.allergiesVerified ?? false,
     conditions: client?.conditions ?? [],
-    iddsiFood: client?.iddsiFood ?? 7,
-    iddsiFluid: client?.iddsiFluid ?? 0,
+    iddsiFood: client?.iddsiFood ?? null,
+    iddsiFluid: client?.iddsiFluid ?? null,
     saltNotes: client?.saltNotes ?? "",
     preferences: client?.preferences ?? "",
     carePlanNotes: client?.carePlanNotes ?? "",
@@ -89,8 +90,16 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
       </div>
       <fieldset>
         <legend className="font-bold">UK 14 allergens</legend>
+        <label className="mt-2 flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={form.allergiesVerified}
+            onChange={(e) => setForm({ ...form, allergiesVerified: e.target.checked })}
+          />
+          Allergies verified against AxisCare
+        </label>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {UK_ALLERGENS.map((allergen) => (
+          {CLIENT_ALLERGENS.map((allergen) => (
             <label key={allergen} className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -99,7 +108,7 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
                   setForm({
                     ...form,
                     allergies: e.target.checked
-                      ? [...form.allergies, allergen]
+                      ? [...form.allergies, allergen as ClientAllergen]
                       : form.allergies.filter((item) => item !== allergen),
                   })
                 }
@@ -134,7 +143,17 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
           <span className="font-bold">IDDSI food level</span>
-          <select className="field mt-1" value={form.iddsiFood} onChange={(e) => setForm({ ...form, iddsiFood: Number(e.target.value) })}>
+          <select
+            className="field mt-1"
+            value={form.iddsiFood ?? "unverified"}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                iddsiFood: e.target.value === "unverified" ? null : Number(e.target.value),
+              })
+            }
+          >
+            <option value="unverified">Not yet verified — check AxisCare</option>
             {[3, 4, 5, 6, 7].map((level) => (
               <option key={level} value={level}>
                 {IDDSI_FOOD[level]}
@@ -144,7 +163,17 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
         </label>
         <label>
           <span className="font-bold">IDDSI fluid level</span>
-          <select className="field mt-1" value={form.iddsiFluid} onChange={(e) => setForm({ ...form, iddsiFluid: Number(e.target.value) })}>
+          <select
+            className="field mt-1"
+            value={form.iddsiFluid ?? "unverified"}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                iddsiFluid: e.target.value === "unverified" ? null : Number(e.target.value),
+              })
+            }
+          >
+            <option value="unverified">Not yet verified — check AxisCare</option>
             {[0, 1, 2, 3, 4].map((level) => (
               <option key={level} value={level}>
                 {IDDSI_FLUID[level]}

@@ -17,6 +17,9 @@ export const UK_ALLERGENS = [
 
 export type UkAllergen = (typeof UK_ALLERGENS)[number];
 
+export const CLIENT_ALLERGENS = [...UK_ALLERGENS, "Gluten"] as const;
+export type ClientAllergen = (typeof CLIENT_ALLERGENS)[number];
+
 export const HEALTH_CONDITIONS = [
   "Dementia",
   "COPD",
@@ -100,16 +103,18 @@ export type ClientProfile = {
   displayName: string;
   preferredName: string;
   town: string;
-  allergies: UkAllergen[];
+  allergies: ClientAllergen[];
+  allergiesVerified: boolean;
   conditions: HealthCondition[];
-  iddsiFood: number;
-  iddsiFluid: number;
+  iddsiFood: number | null;
+  iddsiFluid: number | null;
   saltNotes: string;
   preferences: string;
   carePlanNotes: string;
   kitchenNotes: string;
   hydrationNotes: string;
   eatingMode: string;
+  axiscareId: string | null;
   archivedAt: string | null;
   isSample: boolean;
 };

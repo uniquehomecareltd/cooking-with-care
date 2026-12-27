@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClinicalBadges } from "@/components/ClinicalBadges";
 import { EmptyState } from "@/components/EmptyState";
 import { StaffShell } from "@/components/StaffShell";
 import { listClients } from "@/lib/queries";
@@ -32,10 +33,9 @@ export default async function FamilyPreviewPage() {
           {clients.map((client) => (
             <div key={client.id} className="card p-5">
               <h2 className="text-xl">{client.displayName}</h2>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                Allergies: {client.allergies.join(", ") || "none recorded"} · IDDSI food {client.iddsiFood} ·
-                fluid {client.iddsiFluid}
-              </p>
+              <div className="mt-2">
+                <ClinicalBadges client={client} />
+              </div>
               <Link href={`/family/${client.shareToken}`} className="btn btn-primary mt-3">
                 Open family view
               </Link>

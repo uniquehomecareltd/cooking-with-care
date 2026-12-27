@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClinicalBadges } from "@/components/ClinicalBadges";
 import { EmptyState } from "@/components/EmptyState";
 import { StaffShell } from "@/components/StaffShell";
 import { listClients } from "@/lib/queries";
@@ -37,7 +38,7 @@ export default async function ClientsPage() {
                 <div>
                   <h2 className="text-xl">{client.displayName}</h2>
                   <p className="text-sm text-[var(--muted)]">
-                    {client.town || "Town not recorded"} · IDDSI food {client.iddsiFood} · fluid {client.iddsiFluid}
+                    {client.town || "Town not recorded"}
                   </p>
                 </div>
               </div>
@@ -47,11 +48,9 @@ export default async function ClientsPage() {
                     {condition}
                   </span>
                 ))}
-                {client.allergies.map((allergy) => (
-                  <span key={allergy} className="chip chip-warn">
-                    {allergy}
-                  </span>
-                ))}
+              </div>
+              <div className="mt-2">
+                <ClinicalBadges client={client} />
               </div>
             </Link>
           ))}

@@ -48,6 +48,7 @@ export async function GET(
         preferredName: client.preferredName,
         displayName: client.displayName,
         allergies: client.allergies,
+        allergiesVerified: client.allergiesVerified,
         conditions: client.conditions,
         iddsiFood: client.iddsiFood,
         iddsiFluid: client.iddsiFluid,

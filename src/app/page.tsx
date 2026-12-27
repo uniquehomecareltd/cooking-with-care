@@ -106,7 +106,8 @@ export default async function DashboardPage() {
                     {client.displayName}
                   </Link>
                   <p className="text-sm text-[var(--muted)]">
-                    {client.conditions.join(" · ") || "No conditions recorded"} · IDDSI food {client.iddsiFood}
+                    {client.conditions.join(" · ") || "No conditions recorded"}
+                    {client.town ? ` · ${client.town}` : ""}
                   </p>
                 </li>
               ))}
