@@ -1,4 +1,8 @@
-import { dietaryUpdatesIfUnchanged, pendingAxisCareImports } from "./axiscare-clients";
+import {
+  dietaryUpdatesIfUnchanged,
+  pendingAxisCareImports,
+  type AxisCareDietaryFields,
+} from "./axiscare-clients";
 import { sqlUnsafe } from "./db";
 import { KNOWN_SAMPLE_CLIENT_IDS, KNOWN_SAMPLE_SHARE_TOKENS } from "./demo-cleanup";
 import { SEED_HALL_OF_FAME } from "./hall-of-fame-seed";
@@ -23,7 +27,7 @@ export async function syncAxisCareClients(): Promise<void> {
         id, share_token, display_name, preferred_name, town, allergies, conditions,
         iddsi_food, iddsi_fluid, salt_notes, preferences, care_plan_notes,
         kitchen_notes, hydration_notes, eating_mode, is_sample, allergies_verified, axiscare_id
-      ) values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,'',$13,'',false,$14,$15)
+      ) values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,'',false,$15,$16)
       on conflict (id) do nothing`,
       [
         `axiscare-${client.axiscareId}`,
@@ -38,6 +42,7 @@ export async function syncAxisCareClients(): Promise<void> {
         client.saltNotes,
         client.preferences,
         client.carePlanNotes,
+        client.kitchenNotes,
         client.hydrationNotes,
         client.allergiesVerified,
         client.axiscareId,
@@ -56,9 +61,11 @@ async function applyVerifiedDietaryUpdates(): Promise<void> {
     salt_notes: string;
     preferences: string;
     care_plan_notes: string;
+    kitchen_notes: string;
     hydration_notes: string;
+    conditions: unknown;
   }>(
-    `select id, axiscare_id, allergies, allergies_verified, salt_notes, preferences, care_plan_notes, hydration_notes
+    `select id, axiscare_id, allergies, allergies_verified, conditions, salt_notes, preferences, care_plan_notes, kitchen_notes, hydration_notes
      from clients where axiscare_id is not null`,
   );
   for (const row of rows) {
@@ -67,13 +74,20 @@ async function applyVerifiedDietaryUpdates(): Promise<void> {
       : typeof row.allergies === "string"
         ? (JSON.parse(row.allergies) as string[])
         : [];
+    const conditions = Array.isArray(row.conditions)
+      ? (row.conditions as string[])
+      : typeof row.conditions === "string"
+        ? (JSON.parse(row.conditions) as string[])
+        : [];
     const updates = dietaryUpdatesIfUnchanged(
       {
         allergies,
         allergiesVerified: Boolean(row.allergies_verified),
+        conditions: conditions as AxisCareDietaryFields["conditions"],
         saltNotes: row.salt_notes ?? "",
         preferences: row.preferences ?? "",
         carePlanNotes: row.care_plan_notes ?? "",
+        kitchenNotes: row.kitchen_notes ?? "",
         hydrationNotes: row.hydration_notes ?? "",
       },
       row.axiscare_id,
@@ -86,7 +100,9 @@ async function applyVerifiedDietaryUpdates(): Promise<void> {
         salt_notes = coalesce($4, salt_notes),
         preferences = coalesce($5, preferences),
         care_plan_notes = coalesce($6, care_plan_notes),
-        hydration_notes = coalesce($7, hydration_notes),
+        kitchen_notes = coalesce($7, kitchen_notes),
+        hydration_notes = coalesce($8, hydration_notes),
+        conditions = coalesce($9::jsonb, conditions),
         updated_at = now()
       where id = $1`,
       [
@@ -96,7 +112,9 @@ async function applyVerifiedDietaryUpdates(): Promise<void> {
         updates.saltNotes ?? null,
         updates.preferences ?? null,
         updates.carePlanNotes ?? null,
+        updates.kitchenNotes ?? null,
         updates.hydrationNotes ?? null,
+        updates.conditions ? JSON.stringify(updates.conditions) : null,
       ],
     );
   }

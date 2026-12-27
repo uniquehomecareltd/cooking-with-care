@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AXISCARE_CLIENTS,
+  PREVIOUS_AXISCARE_DIETARY,
   dietaryUpdatesIfUnchanged,
   pendingAxisCareImports,
 } from "./axiscare-clients";
@@ -34,12 +35,12 @@ describe("AxisCare client import", () => {
   it("carries only verified food flags and leaves IDDSI unverified", () => {
     const scott = AXISCARE_CLIENTS.find((client) => client.displayName === "Margaret Scott")!;
     expect(scott.allergies).toEqual(["Gluten"]);
-    expect(scott.allergiesVerified).toBe(false);
+    expect(scott.allergiesVerified).toBe(true);
     expect(scott.iddsiFood).toBeNull();
     expect(scott.iddsiFluid).toBeNull();
 
     const paul = AXISCARE_CLIENTS.find((client) => client.displayName === "Paul O'Sullivan")!;
-    expect(paul.saltNotes).toMatch(/dysphagia/);
+    expect(paul.saltNotes).toMatch(/dysphagia/i);
     expect(paul.iddsiFood).toBeNull();
 
     const dorothy = AXISCARE_CLIENTS.find((client) => client.displayName === "Dorothy Smith")!;
@@ -49,8 +50,11 @@ describe("AxisCare client import", () => {
     for (const client of AXISCARE_CLIENTS) {
       expect(client.iddsiFood).toBeNull();
       expect(client.iddsiFluid).toBeNull();
-      if (client.displayName !== "Pattie Bennett") {
+      if (client.displayName !== "Pattie Bennett" && client.displayName !== "Margaret Scott") {
         expect(client.allergiesVerified).toBe(false);
+      } else {
+        expect(client.allergiesVerified).toBe(true);
+        expect(client.allergies).toEqual(["Gluten"]);
       }
     }
   });
@@ -70,42 +74,35 @@ describe("AxisCare client import", () => {
     expect(jean.saltNotes).toMatch(/5 Dec care note recorded struggling to swallow/i);
 
     const paul = AXISCARE_CLIENTS.find((client) => client.displayName === "Paul O'Sullivan")!;
-    expect(paul.saltNotes).toMatch(/Cut food into manageable pieces/);
-    expect(paul.saltNotes).toMatch(/do not speak while he eats/i);
+    expect(paul.saltNotes).toMatch(/cut food into manageable pieces/i);
+    expect(paul.saltNotes).toMatch(/do not speak/i);
     expect(paul.allergiesVerified).toBe(false);
 
     const dorothy = AXISCARE_CLIENTS.find((client) => client.displayName === "Dorothy Smith")!;
-    expect(dorothy.saltNotes).toMatch(/Speech and Language Therapy/);
+    expect(dorothy.saltNotes).toMatch(/swallowing risk/i);
+    expect(dorothy.kitchenNotes).toMatch(/Avoid grapefruit \(medicine interaction\)/);
 
     const scott = AXISCARE_CLIENTS.find((client) => client.displayName === "Margaret Scott")!;
     expect(scott.allergies).toEqual(["Gluten"]);
     expect(scott.saltNotes).toMatch(/SALT referral/);
-    expect(scott.allergiesVerified).toBe(false);
+    expect(scott.allergiesVerified).toBe(true);
   });
 
   it("does not overwrite staff edits when applying verified dietary updates", () => {
-    const unchanged = dietaryUpdatesIfUnchanged(
-      {
-        allergies: [],
-        allergiesVerified: false,
-        saltNotes: "",
-        preferences: "",
-        carePlanNotes: "",
-        hydrationNotes: "",
-      },
-      "47",
-    );
-    expect(unchanged.allergies).toEqual(["Gluten"]);
-    expect(unchanged.allergiesVerified).toBe(true);
+    const unchanged = dietaryUpdatesIfUnchanged(PREVIOUS_AXISCARE_DIETARY["47"], "47");
+    expect(unchanged.preferences).toMatch(/fish, chicken/i);
+    expect(unchanged.saltNotes).toMatch(/difficulty swallowing/i);
 
     const edited = dietaryUpdatesIfUnchanged(
       {
         allergies: ["Milk"],
         allergiesVerified: true,
-        saltNotes: "Staff checked texture in AxisCare.",
+        saltNotes: "Staff checked texture.",
         preferences: "Staff recorded a different preference.",
         carePlanNotes: "Staff note",
-        hydrationNotes: "",
+        kitchenNotes: "Staff kitchen note",
+        hydrationNotes: "Staff hydration note",
+        conditions: ["Recovery"],
       },
       "47",
     );
@@ -114,11 +111,26 @@ describe("AxisCare client import", () => {
 
   it("does not include dates of birth, addresses, phones, or unrelated diagnoses", () => {
     const blob = JSON.stringify(AXISCARE_CLIENTS).toLowerCase();
-    for (const term of FORBIDDEN) {
+    for (const term of [...FORBIDDEN, "amlodipine", "perindopril", "spironolactone", "nitrofurantoin", "ensure"]) {
       expect(blob).not.toContain(term.toLowerCase());
     }
+    expect(AXISCARE_CLIENTS.find((client) => client.displayName === "Dorothy Smith")?.kitchenNotes).toMatch(
+      /Avoid grapefruit \(medicine interaction\)/,
+    );
+    expect(AXISCARE_CLIENTS.find((client) => client.displayName === "Mark Jolly")?.kitchenNotes).toMatch(
+      /30–60 minutes before food/,
+    );
+    expect(AXISCARE_CLIENTS.find((client) => client.displayName === "Margot Churchill")?.carePlanNotes).toMatch(
+      /Penicillin allergy \(medicine, not food\)/,
+    );
     expect(AXISCARE_CLIENTS.find((client) => client.displayName === "Lesley Davies")?.town).toBe(
       "Garstang",
+    );
+    expect(AXISCARE_CLIENTS.find((client) => client.displayName === "Sandra & Brian Riley")?.carePlanNotes).toBe(
+      "No care plan set up in AxisCare yet",
+    );
+    expect(AXISCARE_CLIENTS.find((client) => client.displayName === "Ray Rogers")?.carePlanNotes).toContain(
+      "No care plan set up in AxisCare yet",
     );
   });
 

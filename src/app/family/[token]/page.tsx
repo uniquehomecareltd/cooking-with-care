@@ -39,12 +39,12 @@ export default async function FamilyClientPage({
         client: {
           preferredName: client.preferredName,
           displayName: client.displayName,
+          saltNotes: client.saltNotes,
           allergies: client.allergies,
           allergiesVerified: client.allergiesVerified,
           conditions: client.conditions,
           iddsiFood: client.iddsiFood,
           iddsiFluid: client.iddsiFluid,
-          saltNotes: client.saltNotes,
           preferences: client.preferences,
         },
         weekStart,

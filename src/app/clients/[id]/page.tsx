@@ -5,7 +5,7 @@ import { ClientActions } from "@/components/ClientActions";
 import { ClinicalBadges } from "@/components/ClinicalBadges";
 import { StaffShell } from "@/components/StaffShell";
 import { CONDITION_TIPS } from "@/lib/constants";
-import { formatIddsiFluid, formatIddsiFood } from "@/lib/clinical";
+import { AXISCARE_CHECKED_NOTE, IDDSI_EXPLAINER, formatIddsiFluid, formatIddsiFood } from "@/lib/clinical";
 import { getClient, listFamilyNotes, listNourishmentLogs, listRecipes } from "@/lib/queries";
 import { recipeSafety, recipeScoreForClient } from "@/lib/safety";
 import { mondayOf } from "@/lib/week";
@@ -59,11 +59,11 @@ export default async function ClientDetailPage({
           <h2 className="text-xl">Safety snapshot</h2>
           <p className="mt-2">
             <strong>IDDSI food:</strong>{" "}
-            {client.iddsiFood == null ? "Not yet verified — check AxisCare" : formatIddsiFood(client.iddsiFood)}
+            {formatIddsiFood(client.iddsiFood, client)}
           </p>
           <p>
             <strong>IDDSI fluids:</strong>{" "}
-            {client.iddsiFluid == null ? "Not yet verified — check AxisCare" : formatIddsiFluid(client.iddsiFluid)}
+            {formatIddsiFluid(client.iddsiFluid, client)}
           </p>
           {client.eatingMode && (
             <p className="mt-2">
@@ -82,6 +82,8 @@ export default async function ClientDetailPage({
           <div className="mt-3">
             <ClinicalBadges client={client} />
           </div>
+          <p className="mt-3 text-sm text-[var(--muted)]">{AXISCARE_CHECKED_NOTE}</p>
+          <p className="mt-2 text-sm text-[var(--muted)]">{IDDSI_EXPLAINER}</p>
         </section>
         <section className="card p-5">
           <h2 className="text-xl">Preferences and care notes</h2>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { IDDSI_FLUID, IDDSI_FOOD } from "@/lib/constants";
+import { IDDSI_EXPLAINER, iddsiBadgeLabel } from "@/lib/clinical";
 import { CLIENT_ALLERGENS, HEALTH_CONDITIONS, type ClientAllergen, type ClientProfile } from "@/lib/types";
 
 const EATING_MODES = [
@@ -140,6 +141,7 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
           ))}
         </div>
       </fieldset>
+      <p className="rounded-xl bg-[#eef6ea] p-3 text-sm">{IDDSI_EXPLAINER}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
           <span className="font-bold">IDDSI food level</span>
@@ -153,7 +155,7 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
               })
             }
           >
-            <option value="unverified">Not yet verified — check AxisCare</option>
+            <option value="unverified">{client ? iddsiBadgeLabel(client) : "No texture level prescribed"}</option>
             {[3, 4, 5, 6, 7].map((level) => (
               <option key={level} value={level}>
                 {IDDSI_FOOD[level]}
@@ -173,7 +175,7 @@ export function ClientForm({ client }: { client?: ClientProfile }) {
               })
             }
           >
-            <option value="unverified">Not yet verified — check AxisCare</option>
+            <option value="unverified">{client ? iddsiBadgeLabel(client) : "No texture level prescribed"}</option>
             {[0, 1, 2, 3, 4].map((level) => (
               <option key={level} value={level}>
                 {IDDSI_FLUID[level]}

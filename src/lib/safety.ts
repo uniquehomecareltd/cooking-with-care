@@ -1,4 +1,5 @@
 import { CONDITION_TIPS, IDDSI_FLUID, IDDSI_FOOD } from "./constants";
+import { iddsiBadgeLabel } from "./clinical";
 import type {
   ClientProfile,
   HealthCondition,
@@ -47,7 +48,7 @@ export function recipeSafety(recipe: Recipe, client: ClientProfile): SafetyIssue
     issues.push({
       kind: "allergen",
       severity: "caution",
-      message: "Allergies: Not yet verified — check AxisCare before serving.",
+      message: "Allergies not recorded — confirm with client/family before serving.",
     });
   }
 
@@ -57,7 +58,7 @@ export function recipeSafety(recipe: Recipe, client: ClientProfile): SafetyIssue
       issues.push({
         kind: "iddsi-fluid",
         severity: "caution",
-        message: "IDDSI: Not yet verified — check AxisCare before offering this drink.",
+        message: `${iddsiBadgeLabel(client)} before offering this drink.`,
       });
     } else if (drinkLevel !== client.iddsiFluid) {
       issues.push({
@@ -70,7 +71,7 @@ export function recipeSafety(recipe: Recipe, client: ClientProfile): SafetyIssue
     issues.push({
       kind: "iddsi-food",
       severity: "caution",
-      message: "IDDSI: Not yet verified — check AxisCare before serving.",
+      message: `${iddsiBadgeLabel(client)} before serving.`,
     });
   } else if (recipe.iddsiFood != null && recipe.iddsiFood !== client.iddsiFood) {
     const softerOk =
@@ -111,8 +112,23 @@ function conditionTipForRecipe(recipe: Recipe, condition: HealthCondition): stri
     }
     return CONDITION_TIPS.COPD[0];
   }
-  if (condition === "Diabetes") {
+  if (condition === "Diabetes" || condition === "Diabetes in remission") {
     return "Diabetes: follow this person's care plan, GP or dietitian advice. This app does not set a universal carbohydrate target.";
+  }
+  if (condition === "Coeliac") {
+    return "Coeliac: serve gluten-free food and avoid cross-contamination.";
+  }
+  if (condition === "Diverticulitis / gastric reflux") {
+    return "Diverticulitis or reflux: follow the care plan for meal size and trigger foods.";
+  }
+  if (condition === "Crohn's with ileostomy") {
+    return "Crohn's with ileostomy: follow stoma team fluid and diet guidance and report dehydration urgently.";
+  }
+  if (condition === "Gallstones") {
+    return "Gallstones: a low-fat diet is recorded. Follow the care plan.";
+  }
+  if (condition === "End of life") {
+    return "End of life: offer food and drinks gently and never force them.";
   }
   if (condition === "Heart Disease / High Blood Pressure") {
     if (diet.includes("lower salt")) {

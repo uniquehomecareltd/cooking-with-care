@@ -48,6 +48,29 @@ export const CONDITION_TIPS: Record<HealthCondition, string[]> = {
     "Keep meal timing steady where that is part of the plan, and note what was actually eaten.",
     "If appetite is poor, offer the agreed alternative rather than skipping the meal.",
   ],
+  "Diabetes in remission": [
+    "Diabetes is recorded as in remission. Follow the care plan and do not invent a diet restriction.",
+    "Note what was actually eaten and report poor intake.",
+  ],
+  Coeliac: [
+    "Follow a gluten-free diet at all times and avoid cross-contamination.",
+    "Check labels and preparation surfaces before serving.",
+  ],
+  "Diverticulitis / gastric reflux": [
+    "Follow the care plan for fibre, meal size and foods that trigger reflux.",
+    "Do not invent a restriction that is not written in the care plan.",
+  ],
+  "Crohn's with ileostomy": [
+    "Follow stoma team fluid and diet guidance. Report dehydration urgently.",
+    "Do not invent fluid or diet amounts that are not written down.",
+  ],
+  Gallstones: [
+    "A low-fat diet is recorded. Follow the care plan and avoid inventing extra restrictions.",
+  ],
+  "End of life": [
+    "Offer food and drinks gently and never force them.",
+    "Support comfort, familiar choices and hydration as the person wants.",
+  ],
   "Heart Disease / High Blood Pressure": [
     "Follow the care plan for salt, fluid and heart-healthy choices. Check labels rather than guessing.",
     "Home-cooked meals make it easier to keep seasoning gentle.",
