@@ -1,15 +1,20 @@
 import { getClient, listNourishmentLogs, saveNourishmentLog } from "@/lib/queries";
+import { privateJson, requireStaff } from "@/lib/staff-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const url = new URL(request.url);
   const clientId = url.searchParams.get("clientId") ?? undefined;
   const logs = await listNourishmentLogs(clientId);
-  return Response.json(logs, { headers: { "cache-control": "no-store" } });
+  return privateJson(logs);
 }
 
 export async function POST(request: Request) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const body = (await request.json()) as Record<string, unknown>;
   const clientId = String(body.clientId ?? "");
   const client = await getClient(clientId);
@@ -30,5 +35,5 @@ export async function POST(request: Request) {
     drinksNotes,
     notes,
   });
-  return Response.json(saved, { status: 201 });
+  return privateJson(saved, 201);
 }

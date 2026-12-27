@@ -1,4 +1,5 @@
 import { deleteNourishmentLog, getNourishmentLog, saveNourishmentLog } from "@/lib/queries";
+import { requireStaff } from "@/lib/staff-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -6,6 +7,8 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { id } = await context.params;
   const existing = await getNourishmentLog(id);
   if (!existing) return Response.json({ error: "Note not found" }, { status: 404 });
@@ -24,9 +27,11 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { id } = await context.params;
   const existing = await getNourishmentLog(id);
   if (!existing) return Response.json({ error: "Note not found" }, { status: 404 });

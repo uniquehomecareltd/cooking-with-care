@@ -1,22 +1,27 @@
 import { parseRecipe } from "@/lib/parse-recipe";
 import { getRecipe, saveRecipe, setFavourite } from "@/lib/queries";
+import { privateJson, requireStaff } from "@/lib/staff-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { id } = await context.params;
   const recipe = await getRecipe(id);
   if (!recipe) return Response.json({ error: "Recipe not found" }, { status: 404 });
-  return Response.json(recipe, { headers: { "cache-control": "no-store" } });
+  return privateJson(recipe);
 }
 
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { id } = await context.params;
   const existing = await getRecipe(id);
   if (!existing) return Response.json({ error: "Recipe not found" }, { status: 404 });
