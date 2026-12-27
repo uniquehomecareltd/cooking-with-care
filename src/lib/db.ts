@@ -97,7 +97,9 @@ async function migratePostgres(): Promise<void> {
 }
 
 async function startLocal(): Promise<PGlite> {
-  const db = new PGlite(process.env.NODE_ENV === "production" ? undefined : ".pglite");
+  const db = new PGlite(
+    process.env.VITEST || process.env.NODE_ENV === "production" ? undefined : ".pglite",
+  );
   try {
     await migrateLocal(db);
     return db;

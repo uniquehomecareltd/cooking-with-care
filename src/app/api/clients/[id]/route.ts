@@ -1,22 +1,27 @@
 import { parseClient } from "@/lib/parse-client";
 import { deleteClient, getClient, saveClient, setClientArchived } from "@/lib/queries";
+import { privateJson, requireStaff } from "@/lib/staff-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { id } = await context.params;
   const client = await getClient(id);
   if (!client) return Response.json({ error: "Client not found" }, { status: 404 });
-  return Response.json(client, { headers: { "cache-control": "no-store" } });
+  return privateJson(client);
 }
 
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { id } = await context.params;
   const existing = await getClient(id);
   if (!existing) return Response.json({ error: "Client not found" }, { status: 404 });
@@ -34,9 +39,11 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { id } = await context.params;
   const existing = await getClient(id);
   if (!existing) return Response.json({ error: "Client not found" }, { status: 404 });

@@ -1,13 +1,18 @@
 import { listHallOfFame, saveHallOfFame } from "@/lib/queries";
+import { privateJson, requireStaff } from "@/lib/staff-auth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const entries = await listHallOfFame();
-  return Response.json(entries, { headers: { "cache-control": "no-store" } });
+  return privateJson(entries);
 }
 
 export async function POST(request: Request) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const body = (await request.json()) as Record<string, unknown>;
   const title = String(body.title ?? "").trim();
   if (!title) return Response.json({ error: "Please enter a dish name." }, { status: 400 });
@@ -19,5 +24,5 @@ export async function POST(request: Request) {
     imagePath: body.imagePath ? String(body.imagePath) : null,
     imageCredit: String(body.imageCredit ?? "").trim(),
   });
-  return Response.json(saved, { status: 201 });
+  return privateJson(saved, 201);
 }

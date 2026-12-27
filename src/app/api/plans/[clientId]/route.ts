@@ -7,6 +7,7 @@ import {
 } from "@/lib/queries";
 import { recipeSafety } from "@/lib/safety";
 import { MEAL_SLOTS, type MealSlot } from "@/lib/types";
+import { privateJson, requireStaff } from "@/lib/staff-auth";
 import { mondayOf } from "@/lib/week";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,8 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ clientId: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { clientId } = await context.params;
   const client = await getClient(clientId);
   if (!client) return Response.json({ error: "Client not found" }, { status: 404 });
@@ -31,16 +34,15 @@ export async function GET(
     weekStart,
     items.map((item) => item.recipeId),
   );
-  return Response.json(
-    { client, weekStart, items, recipes, warnings, shopping },
-    { headers: { "cache-control": "no-store" } },
-  );
+  return privateJson({ client, weekStart, items, recipes, warnings, shopping });
 }
 
 export async function PUT(
   request: Request,
   context: { params: Promise<{ clientId: string }> },
 ) {
+  const denied = await requireStaff(request);
+  if (denied) return denied;
   const { clientId } = await context.params;
   const client = await getClient(clientId);
   if (!client) return Response.json({ error: "Client not found" }, { status: 404 });
