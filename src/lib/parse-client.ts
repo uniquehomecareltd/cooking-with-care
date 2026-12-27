@@ -7,7 +7,7 @@ import {
 
 export function parseClient(body: Record<string, unknown>) {
   const displayName = String(body.displayName ?? "").trim();
-  if (!displayName) return { error: "Please enter a name for this sample or household profile." };
+  if (!displayName) return { error: "Please enter a name or initials for this client." };
   const allergies = Array.isArray(body.allergies)
     ? (body.allergies.filter((item) => UK_ALLERGENS.includes(item as UkAllergen)) as UkAllergen[])
     : [];
@@ -32,5 +32,8 @@ export function parseClient(body: Record<string, unknown>) {
     saltNotes: String(body.saltNotes ?? "").trim(),
     preferences: String(body.preferences ?? "").trim(),
     carePlanNotes: String(body.carePlanNotes ?? "").trim(),
+    kitchenNotes: String(body.kitchenNotes ?? "").trim(),
+    hydrationNotes: String(body.hydrationNotes ?? "").trim(),
+    eatingMode: String(body.eatingMode ?? "").trim(),
   };
 }

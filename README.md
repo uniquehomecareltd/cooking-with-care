@@ -2,7 +2,7 @@
 
 Cooking with Care is a Unique Homecare service supporting clients to eat and drink well at home.
 
-This app is a staff and family meal planner for Unique Homecare Services Ltd in Lancashire. It uses sample profiles only.
+This app is a staff and family meal planner for Unique Homecare Services Ltd in Lancashire. Add real clients, then plan meals, shopping lists, texture notes and family sharing.
 
 ## Run locally
 

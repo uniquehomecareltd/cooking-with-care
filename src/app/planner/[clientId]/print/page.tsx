@@ -26,7 +26,7 @@ export default async function PrintMenuPage({
         <h1>{client.preferredName}&apos;s weekly menu</h1>
         <p>{formatWeekLabel(weekStart)}</p>
         <p className="mt-2 text-base">
-          Sample menu for training. Check allergies, IDDSI texture and the care plan before serving.
+          Check allergies, IDDSI texture and the care plan before serving.
         </p>
         <PrintButton />
         <div className="mt-5 space-y-4">

@@ -103,6 +103,12 @@ export function ShoppingList({
         </button>
       </div>
       {status && <p className="mb-3 font-bold text-teal">{status}</p>}
+      {items.length === 0 && (
+        <p className="card mb-3 p-4">
+          No meals are planned for this week yet, so the shopping list is empty. Add meals to the
+          weekly plan first.
+        </p>
+      )}
       {grouped.map((group) => (
         <section key={group.aisle} className="card mb-3 p-4">
           <h2 className="text-xl">{group.aisle}</h2>

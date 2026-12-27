@@ -107,7 +107,34 @@ export type ClientProfile = {
   saltNotes: string;
   preferences: string;
   carePlanNotes: string;
+  kitchenNotes: string;
+  hydrationNotes: string;
+  eatingMode: string;
+  archivedAt: string | null;
   isSample: boolean;
+};
+
+export type NourishmentLog = {
+  id: string;
+  clientId: string;
+  loggedOn: string;
+  mealSlot: string;
+  textureNotes: string;
+  amountEaten: string;
+  drinksNotes: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type HallOfFameEntry = {
+  id: string;
+  recipeId: string | null;
+  title: string;
+  cookName: string;
+  story: string;
+  imagePath: string | null;
+  imageCredit: string;
 };
 
 export type MealPlanItem = {

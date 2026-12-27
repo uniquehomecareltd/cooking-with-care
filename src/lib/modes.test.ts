@@ -1,11 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { SEED_CLIENTS } from "./clients-seed";
 import { adaptationNotes, rescueMeals, recipesForMode } from "./modes";
 import { SEED_RECIPES } from "./recipes-seed";
-import type { Recipe } from "./types";
+import type { ClientProfile, Recipe } from "./types";
 
 function asRecipes(): Recipe[] {
   return SEED_RECIPES.map((recipe) => ({ ...recipe, isSeed: true, isFavourite: false }));
+}
+
+function testClient(overrides: Partial<ClientProfile> = {}): ClientProfile {
+  return {
+    id: "client-test",
+    shareToken: "testtoken",
+    displayName: "AB",
+    preferredName: "AB",
+    town: "",
+    allergies: [],
+    conditions: [],
+    iddsiFood: 7,
+    iddsiFluid: 0,
+    saltNotes: "",
+    preferences: "",
+    carePlanNotes: "",
+    kitchenNotes: "",
+    hydrationNotes: "",
+    eatingMode: "",
+    archivedAt: null,
+    isSample: false,
+    ...overrides,
+  };
 }
 
 describe("dementia modes", () => {
@@ -27,9 +49,9 @@ describe("rescueMeals", () => {
     expect(meals.every((recipe) => recipe.prepMinutes + recipe.cookMinutes <= 15)).toBe(true);
   });
 
-  it("does not offer Margaret a milk-containing rescue meal", () => {
-    const margaret = SEED_CLIENTS.find((client) => client.id === "sample-margaret-hale")!;
-    const meals = rescueMeals(asRecipes(), ["milk", "banana", "oats"], margaret);
+  it("does not offer a milk-containing rescue meal when milk is an allergy", () => {
+    const client = testClient({ allergies: ["Milk"] });
+    const meals = rescueMeals(asRecipes(), ["milk", "banana", "oats"], client);
     expect(meals.length).toBeGreaterThan(0);
     expect(meals.every((recipe) => !recipe.allergens.includes("Milk"))).toBe(true);
   });
