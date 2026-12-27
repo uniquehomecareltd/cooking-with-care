@@ -49,6 +49,32 @@ export async function sqlUnsafe<T = Record<string, unknown>>(
   return query<T>(text, params);
 }
 
+type QueryFn = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+
+export async function withTransaction<T>(fn: (q: QueryFn) => Promise<T>): Promise<T> {
+  await ready();
+  if (databaseUrl !== "") {
+    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    const client = await cache.dbPool.connect();
+    try {
+      await client.query("begin");
+      const result = await fn(async (text, params = []) => (await client.query(text, params)).rows);
+      await client.query("commit");
+      return result;
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  const db = await cache.dbLocal;
+  if (!db) throw new Error("Local database is not ready");
+  return db.transaction(async (tx) =>
+    fn(async (text, params = []) => (await tx.query(text, params)).rows as never),
+  );
+}
+
 async function migrateLocal(db: PGlite): Promise<void> {
   await db.exec("create table if not exists schema_migrations (name text primary key)");
   const done = new Set(
@@ -97,7 +123,9 @@ async function migratePostgres(): Promise<void> {
 }
 
 async function startLocal(): Promise<PGlite> {
-  const db = new PGlite(process.env.NODE_ENV === "production" ? undefined : ".pglite");
+  const db = new PGlite(
+    process.env.VITEST || process.env.NODE_ENV === "production" ? undefined : ".pglite",
+  );
   try {
     await migrateLocal(db);
     return db;
